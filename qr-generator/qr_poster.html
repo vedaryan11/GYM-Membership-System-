@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reception QR Code Standee — Gym Membership</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #ea580c;
+      --accent-dark: #c2410c;
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .app { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0 0 6px;
+    }
+
+    .subtitle {
+      font-size: 0.875rem;
+      color: var(--muted);
+      margin: 0 0 18px;
+      line-height: 1.45;
+    }
+
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      margin: 14px 0 6px;
+      color: #334155;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.9rem;
+    }
+
+    input:focus, textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    .color-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .color-row input[type="color"] {
+      width: 48px;
+      height: 38px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      cursor: pointer;
+    }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 14px;
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      grid-column: 1 / -1;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); }
+
+    .btn-secondary {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .btn-secondary:hover { background: #cbd5e1; }
+
+    .meta-note {
+      margin-top: 12px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .error {
+      color: #b91c1c;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      margin-top: 10px;
+      display: none;
+    }
+
+    /* Printable A4/A5 Poster Card */
+    .poster-wrap {
+      display: flex;
+      justify-content: center;
+    }
+
+    .poster {
+      width: 100%;
+      max-width: 520px;
+      background: #ffffff;
+      border-radius: 24px;
+      overflow: hidden;
+      border: 2px solid #e2e8f0;
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+      text-align: center;
+    }
+
+    .poster-head {
+      background: var(--accent);
+      color: #ffffff;
+      padding: 32px 28px 26px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+
+    .poster-gym {
+      font-size: 2rem;
+      font-weight: 800;
+      margin: 0 0 8px;
+      line-height: 1.15;
+    }
+
+    .poster-tagline {
+      margin: 0;
+      font-size: 1rem;
+      opacity: 0.94;
+    }
+
+    .poster-body {
+      padding: 30px 28px 26px;
+    }
+
+    .qr-frame {
+      width: 260px;
+      height: 260px;
+      margin: 0 auto 20px;
+      padding: 12px;
+      border: 4px solid var(--accent);
+      border-radius: 20px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-frame svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .scan-cta {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 0 0 6px;
+      color: #0f172a;
+    }
+
+    .scan-sub {
+      color: #475569;
+      font-size: 0.95rem;
+      margin: 0 0 22px;
+    }
+
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      text-align: left;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .step-item {
+      font-size: 0.8rem;
+      line-height: 1.35;
+      color: #334155;
+    }
+
+    .step-num {
+      display: inline-flex;
+      width: 22px;
+      height: 22px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .poster-foot {
+      border-top: 1px dashed #cbd5e1;
+      padding: 14px 20px;
+      font-size: 0.8rem;
+      color: #64748b;
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .panel { display: none !important; }
+      .app {
+        display: block;
+        max-width: none;
+        padding: 0;
+        margin: 0;
+      }
+      .poster {
+        max-width: 100%;
+        border: 1px solid #cbd5e1;
+        box-shadow: none;
+        border-radius: 16px;
+        page-break-inside: avoid;
+      }
+      .poster-head, .step-num {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="panel" aria-label="QR Standee Controls">
+      <h1>Reception QR Standee</h1>
+      <p class="subtitle">Apna Google Form link paste karein — offline scannable QR code turant ban jaayega. Reception desk pe print karke lagayein!</p>
+
+      <label for="formUrl">Google Form Public URL</label>
+      <input id="formUrl" type="url" value="https://docs.google.com/forms/d/e/REPLACE_WITH_YOUR_FORM_ID/viewform" placeholder="https://docs.google.com/forms/d/e/.../viewform" />
+
+      <label for="gymName">Gym Name</label>
+      <input id="gymName" type="text" value="IronPulse Fitness Studio" />
+
+      <label for="tagline">Tagline / Offer</label>
+      <input id="tagline" type="text" value="Instant Member Registration & Renewal" />
+
+      <label for="ctaText">Scan Heading</label>
+      <input id="ctaText" type="text" value="SCAN TO REGISTER" />
+
+      <label for="footerText">Footer / Reception Note</label>
+      <input id="footerText" type="text" value="Expiry se 3 din pehle WhatsApp reminder paayein (opt-in only)" />
+
+      <label for="accentColor">Brand Accent Color</label>
+      <div class="color-row">
+        <input id="accentColor" type="color" value="#ea580c" />
+        <input id="accentHex" type="text" value="#ea580c" aria-label="Accent color hex" />
+      </div>
+
+      <div id="qrError" class="error" role="alert"></div>
+
+      <div class="actions">
+        <button id="printBtn" class="btn-primary" type="button">Print / Save Standee PDF</button>
+        <button id="downloadSvgBtn" class="btn-secondary" type="button">Download SVG</button>
+        <button id="downloadPngBtn" class="btn-secondary" type="button">Download PNG</button>
+      </div>
+
+      <div id="qrMeta" class="meta-note">QR Status: Ready (Offline ISO 18004 SVG)</div>
+    </section>
+
+    <section class="poster-wrap" aria-label="Printable Poster Preview">
+      <article class="poster" id="poster">
+        <header class="poster-head">
+          <div class="badge">Quick Check-In</div>
+          <h2 class="poster-gym" id="previewGym">IronPulse Fitness Studio</h2>
+          <p class="poster-tagline" id="previewTagline">Instant Member Registration &amp; Renewal</p>
+        </header>
+
+        <div class="poster-body">
+          <div class="qr-frame" id="qrContainer"></div>
+          <p class="scan-cta" id="previewCta">SCAN TO REGISTER</p>
+          <p class="scan-sub">Apne phone camera se QR scan karein &amp; 30 seconds mein join karein</p>
+
+          <div class="steps">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div><strong>QR Scan</strong><br />Phone camera se code scan karein</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div><strong>Form Bharein</strong><br />Naam, WhatsApp, plan &amp; start date</div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div><strong>Auto Save</strong><br />Expiry &amp; fee status instantly recorded</div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="poster-foot" id="previewFooter">
+          Expiry se 3 din pehle WhatsApp reminder paayein (opt-in only)
+        </footer>
+      </article>
+    </section>
+  </main>
+
+  <script src="qrcode_min.js"></script>
+  <script>
+    const els = {
+      formUrl: document.getElementById('formUrl'),
+      gymName: document.getElementById('gymName'),
+      tagline: document.getElementById('tagline'),
+      ctaText: document.getElementById('ctaText'),
+      footerText: document.getElementById('footerText'),
+      accentColor: document.getElementById('accentColor'),
+      accentHex: document.getElementById('accentHex'),
+      previewGym: document.getElementById('previewGym'),
+      previewTagline: document.getElementById('previewTagline'),
+      previewCta: document.getElementById('previewCta'),
+      previewFooter: document.getElementById('previewFooter'),
+      qrContainer: document.getElementById('qrContainer'),
+      qrMeta: document.getElementById('qrMeta'),
+      qrError: document.getElementById('qrError'),
+    };
+
+    let lastSvg = '';
+
+    function render() {
+      const url = els.formUrl.value.trim() || 'https://docs.google.com/forms/';
+      const accent = /^#[0-9a-fA-F]{6}$/.test(els.accentHex.value.trim())
+        ? els.accentHex.value.trim()
+        : '#ea580c';
+
+      document.documentElement.style.setProperty('--accent', accent);
+      document.documentElement.style.setProperty('--accent-dark', accent);
+      els.previewGym.textContent = els.gymName.value.trim() || 'Your Gym';
+      els.previewTagline.textContent = els.tagline.value.trim();
+      els.previewCta.textContent = els.ctaText.value.trim() || 'SCAN TO REGISTER';
+      els.previewFooter.textContent = els.footerText.value.trim();
+
+      try {
+        const res = window.GymQR.createQRCodeSVG(url, { margin: 2, dark: '#0f172a', light: '#ffffff' });
+        lastSvg = res.svg;
+        els.qrContainer.innerHTML = res.svg;
+        els.qrError.style.display = 'none';
+        els.qrMeta.textContent = `QR Ready • Version ${res.version} • ECC Level ${res.level} • ${url.length} chars (Offline SVG)`;
+      } catch (err) {
+        els.qrError.textContent = err.message;
+        els.qrError.style.display = 'block';
+        els.qrMeta.textContent = 'QR Error — URL chhota karein ya Bitly/TinyURL use karein.';
+      }
+    }
+
+    ['formUrl', 'gymName', 'tagline', 'ctaText', 'footerText'].forEach((k) => {
+      els[k].addEventListener('input', render);
+    });
+
+    els.accentColor.addEventListener('input', () => {
+      els.accentHex.value = els.accentColor.value;
+      render();
+    });
+
+    els.accentHex.addEventListener('input', () => {
+      if (/^#[0-9a-fA-F]{6}$/.test(els.accentHex.value.trim())) {
+        els.accentColor.value = els.accentHex.value.trim();
+      }
+      render();
+    });
+
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.getElementById('downloadSvgBtn').addEventListener('click', () => {
+      if (!lastSvg) return;
+      const blob = new Blob([lastSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'gym_reception_qr.svg';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById('downloadPngBtn').addEventListener('click', () => {
+      if (!lastSvg) return;
+      const img = new Image();
+      const svgBlob = new Blob([lastSvg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
+      img.onload = () => {
+        const size = 1024;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'gym_reception_qr.png';
+        a.click();
+      };
+      img.src = url;
+    });
+
+    render();
+  </script>
+</body>
+</html>

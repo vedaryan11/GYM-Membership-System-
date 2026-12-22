@@ -1,0 +1,21 @@
+# Secrets & local configs (NEVER commit real tokens!)
+.env
+.env.*
+*.local.json
+secrets/
+
+# Generated QR images / exports
+*.png
+!assets/*.png
+*.csv
+*.pdf
+
+# Dependencies / logs / temp
+node_modules/
+__pycache__/
+*.pyc
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

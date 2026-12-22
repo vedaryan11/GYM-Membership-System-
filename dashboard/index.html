@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gym Owner Dashboard — Memberships, Fees &amp; Reminders</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">IP</div>
+        <div>
+          <h1 id="gymNameHeading">IronPulse Fitness Studio</h1>
+          <p class="subtitle">
+            <span id="modeBadge" class="pill pill-demo">Demo Mode</span>
+            <span id="lastSynced">Sample data loaded</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="themeToggle" class="btn btn-ghost" type="button" aria-label="Toggle dark mode">Theme</button>
+        <button id="connectBtn" class="btn btn-secondary" type="button">Connect Sheet</button>
+        <button id="refreshBtn" class="btn btn-secondary" type="button">Refresh</button>
+        <button id="addMemberBtn" class="btn btn-primary" type="button">+ Add Member</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="overview" type="button">Overview</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="members" type="button">Members</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="payments" type="button">Payments</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="reminders" type="button">Reminder Logs</button>
+    </nav>
+
+    <div id="statusToast" class="toast" role="status" aria-live="polite" hidden></div>
+
+    <!-- OVERVIEW TAB -->
+    <section id="tab-overview" class="tab-panel active" role="tabpanel">
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Expiring in 3 Days (Renewal Queue)</h2>
+            <span class="pill pill-warn" id="expiringCountBadge">0</span>
+          </div>
+          <p class="card-note">Sirf <strong>Opted-In (Yes)</strong> members ko n8n WhatsApp reminder bhejta hai.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Plan</th>
+                  <th>Expiry</th>
+                  <th>Consent</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="expiringTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Pending Fees Follow-Up</h2>
+            <span class="pill pill-danger" id="pendingCountBadge">0</span>
+          </div>
+          <p class="card-note">Unpaid ya partial balance wale members — ek click mein Paid mark karein.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Member</th>
+                  <th>Plan</th>
+                  <th>Fee / Paid</th>
+                  <th>Balance</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="pendingTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <h2>Plan Distribution</h2>
+          </div>
+          <div id="planChart" class="chart-bars"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Collection &amp; Membership Health</h2>
+          </div>
+          <div id="healthChart" class="chart-bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEMBERS TAB -->
+    <section id="tab-members" class="tab-panel" role="tabpanel" hidden>
+      <div class="card">
+        <div class="toolbar">
+          <input id="memberSearch" type="search" placeholder="Search name, ID, phone, or plan..." aria-label="Search members" />
+          <div class="filter-chips" id="memberFilters">
+            <button class="chip active" data-filter="all" type="button">All</button>
+            <button class="chip" data-filter="active" type="button">Active</button>
+            <button class="chip" data-filter="expiring" type="button">Expiring (0–3d)</button>
+            <button class="chip" data-filter="expired" type="button">Expired</button>
+            <button class="chip" data-filter="pending" type="button">Pending Fees</button>
+            <button class="chip" data-filter="opted" type="button">Opted-In</button>
+          </div>
+          <button id="exportCsvBtn" class="btn btn-secondary btn-sm" type="button">Export CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Member</th>
+                <th>Plan</th>
+                <th>Start → Expiry</th>
+                <th>Days Left</th>
+                <th>Fee Status</th>
+                <th>Status</th>
+                <th>WA Opt-In</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="membersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAYMENTS TAB -->
+    <section id="tab-payments" class="tab-panel" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>Payments Ledger</h2>
+          <div class="mode-totals" id="paymentModeSummary"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Payment ID</th>
+                <th>Date</th>
+                <th>Member</th>
+                <th>Plan</th>
+                <th>Amount</th>
+                <th>Mode</th>
+                <th>Status</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody id="paymentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REMINDERS TAB -->
+    <section id="tab-reminders" class="tab-panel" role="tabpanel" hidden>
+      <div class="card">
+        <div class="card-head">
+          <h2>WhatsApp Reminder Logs (from n8n)</h2>
+          <span class="pill pill-info" id="remindersTotalBadge">0 sent</span>
+        </div>
+        <p class="card-note">Har subah 9:00 AM IST ko n8n sirf opted-in &amp; 3-day expiring members ko template bhejta hai aur yahan log karta hai.</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Member</th>
+                <th>WhatsApp</th>
+                <th>Plan</th>
+                <th>Expiry</th>
+                <th>Status</th>
+                <th>Message ID / Error</th>
+              </tr>
+            </thead>
+            <tbody id="remindersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- MODAL: Connect Google Sheet -->
+  <dialog id="connectDialog" class="modal">
+    <form method="dialog" id="connectForm">
+      <div class="modal-head">
+        <h3>Connect Live Google Sheet</h3>
+        <button class="icon-close" type="button" data-close="connectDialog" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-note">
+        Google Sheet mein <strong>Extensions → Apps Script → Deploy → New deployment → Web app</strong> deploy karein (Access: Anyone), aur woh URL yahan paste karein.
+      </p>
+      <label for="apiUrlInput">Apps Script Web App URL</label>
+      <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+
+      <label for="apiTokenInput">API Token (Optional)</label>
+      <input id="apiTokenInput" type="password" placeholder="Only if set in Sheet menu" autocomplete="off" />
+
+      <div class="modal-actions">
+        <button id="disconnectBtn" class="btn btn-ghost" type="button">Use Demo Mode</button>
+        <button id="resetDemoBtn" class="btn btn-secondary" type="button">Reset Demo Data</button>
+        <button class="btn btn-primary" type="submit">Save &amp; Sync</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Add Member -->
+  <dialog id="addMemberDialog" class="modal">
+    <form id="addMemberForm">
+      <div class="modal-head">
+        <h3>Add Walk-In Member</h3>
+        <button class="icon-close" type="button" data-close="addMemberDialog" aria-label="Close">&times;</button>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label for="newFullName">Full Name</label>
+          <input id="newFullName" type="text" required placeholder="e.g., Rahul Verma" />
+        </div>
+        <div>
+          <label for="newPhone">WhatsApp Number</label>
+          <input id="newPhone" type="tel" required placeholder="9876543210" />
+        </div>
+        <div>
+          <label for="newPlan">Plan</label>
+          <select id="newPlan" required></select>
+        </div>
+        <div>
+          <label for="newStartDate">Start Date</label>
+          <input id="newStartDate" type="date" required />
+        </div>
+        <div>
+          <label for="newPaidAmount">Paid Amount (₹)</label>
+          <input id="newPaidAmount" type="number" min="0" step="1" required />
+        </div>
+        <div>
+          <label for="newMode">Payment Mode</label>
+          <select id="newMode">
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+      </div>
+      <label class="checkbox-row">
+        <input id="newConsent" type="checkbox" checked />
+        <span>Member ne WhatsApp renewal reminders ke liye consent diya hai (Opt-in)</span>
+      </label>
+      <label for="newNotes">Notes (Optional)</label>
+      <input id="newNotes" type="text" placeholder="Walk-in at reception" />
+
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close="addMemberDialog">Cancel</button>
+        <button class="btn btn-primary" type="submit">Save Member</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Mark Fee Paid -->
+  <dialog id="payDialog" class="modal">
+    <form id="payForm">
+      <div class="modal-head">
+        <h3>Record Fee Payment</h3>
+        <button class="icon-close" type="button" data-close="payDialog" aria-label="Close">&times;</button>
+      </div>
+      <p id="paySummary" class="modal-note"></p>
+      <input id="payMemberId" type="hidden" />
+      <div class="form-grid">
+        <div>
+          <label for="payAmount">Amount Received (₹)</label>
+          <input id="payAmount" type="number" min="1" step="1" required />
+        </div>
+        <div>
+          <label for="payMode">Payment Mode</label>
+          <select id="payMode">
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+          </select>
+        </div>
+      </div>
+      <label for="payNotes">Reference / Notes</label>
+      <input id="payNotes" type="text" placeholder="e.g., GPay Ref / Receipt #102" />
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close="payDialog">Cancel</button>
+        <button class="btn btn-primary" type="submit">Mark Paid</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: Renew Membership -->
+  <dialog id="renewDialog" class="modal">
+    <form id="renewForm">
+      <div class="modal-head">
+        <h3>Renew Membership</h3>
+        <button class="icon-close" type="button" data-close="renewDialog" aria-label="Close">&times;</button>
+      </div>
+      <p id="renewSummary" class="modal-note"></p>
+      <input id="renewMemberId" type="hidden" />
+      <div class="form-grid">
+        <div>
+          <label for="renewPlan">New Plan</label>
+          <select id="renewPlan" required></select>
+        </div>
+        <div>
+          <label for="renewStartDate">New Start Date</label>
+          <input id="renewStartDate" type="date" required />
+        </div>
+        <div>
+          <label for="renewPaidAmount">Paid Amount (₹)</label>
+          <input id="renewPaidAmount" type="number" min="0" step="1" required />
+        </div>
+        <div>
+          <label for="renewMode">Payment Mode</label>
+          <select id="renewMode">
+            <option value="UPI">UPI</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="Bank Transfer">Bank Transfer</option>
+            <option value="Pending">Pending</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" data-close="renewDialog">Cancel</button>
+        <button class="btn btn-primary" type="submit">Confirm Renewal</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>

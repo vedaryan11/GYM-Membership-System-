@@ -1,0 +1,331 @@
+{
+  "name": "Gym Membership Renewal Reminders (WhatsApp Cloud API)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "node-schedule-9am",
+      "name": "Daily 9 AM IST Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 320],
+      "notes": "Runs every morning at 9:00 AM. Make sure n8n workflow timezone is set to Asia/Kolkata."
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "node-read-members",
+      "name": "Read Members Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [440, 320],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// CONFIG — Customize these 3 values if needed\nconst REMINDER_DAYS = 3;          // Send reminder 3 days before expiry\nconst EXACT_DAY_ONLY = true;      // true = only when Days Left === 3 | false = 0 to 3 days\nconst DEFAULT_COUNTRY_CODE = '91';\nconst GYM_NAME = 'IronPulse Fitness Studio';\n\nconst todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }); // YYYY-MM-DD\nconst output = [];\n\nfor (const item of $input.all()) {\n  const row = item.json;\n  const memberId = String(row['Member ID'] || '').trim();\n  if (!memberId) continue;\n\n  // 1. Strict Opt-in Consent Check (WhatsApp Business Policy compliance)\n  const consent = String(row['Reminder Consent'] || '').trim().toLowerCase();\n  if (consent !== 'yes') continue;\n\n  // 2. Days Left Check\n  const rawDays = row['Days Left'];\n  if (rawDays === '' || rawDays === null || rawDays === undefined) continue;\n  const daysLeft = Number(rawDays);\n  if (Number.isNaN(daysLeft)) continue;\n\n  const matchesWindow = EXACT_DAY_ONLY\n    ? daysLeft === REMINDER_DAYS\n    : daysLeft >= 0 && daysLeft <= REMINDER_DAYS;\n  if (!matchesWindow) continue;\n\n  // 3. Duplicate Prevention (skip if already reminded today)\n  const lastSent = String(row['Last Reminder Sent'] || '').trim();\n  if (lastSent.startsWith(todayStr)) continue;\n\n  // 4. Normalize WhatsApp phone to E.164 digits only (no '+')\n  let phone = String(row['WhatsApp Number'] || '').replace(/[^0-9]/g, '');\n  if (phone.startsWith('0') && phone.length === 11) phone = phone.slice(1);\n  if (phone.length === 10) phone = DEFAULT_COUNTRY_CODE + phone;\n  if (phone.length < 11) continue;\n\n  const planFee = Number(row['Plan Fee'] || 0);\n  const formattedFee = `₹${planFee.toLocaleString('en-IN')}`;\n\n  output.push({\n    json: {\n      memberId,\n      fullName: String(row['Full Name'] || 'Member').trim(),\n      whatsappNumber: phone,\n      plan: String(row['Plan'] || 'Monthly').trim(),\n      expiryDate: String(row['Expiry Date'] || '').slice(0, 10),\n      daysLeft,\n      planFee: formattedFee,\n      balanceDue: Number(row['Balance Due'] || 0),\n      gymName: GYM_NAME,\n      sentDateIso: `${todayStr} 09:00:00`,\n      rowNumber: row['row_number'] || null\n    }\n  });\n}\n\nreturn output;"
+      },
+      "id": "node-filter-eligible",
+      "name": "Filter Opted-In & Expiring in 3 Days",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://graph.facebook.com/v21.0/YOUR_WHATSAPP_PHONE_NUMBER_ID/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": \"{{ $json.whatsappNumber }}\",\n  \"type\": \"template\",\n  \"template\": {\n    \"name\": \"gym_renewal_reminder\",\n    \"language\": {\n      \"code\": \"en\"\n    },\n    \"components\": [\n      {\n        \"type\": \"body\",\n        \"parameters\": [\n          { \"type\": \"text\", \"text\": \"{{ $json.fullName }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.plan }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.expiryDate }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.planFee }}\" },\n          { \"type\": \"text\", \"text\": \"{{ $json.gymName }}\" }\n        ]\n      }\n    ]\n  }\n}",
+        "options": {
+          "timeout": 15000
+        }
+      },
+      "id": "node-send-whatsapp",
+      "name": "Send WhatsApp Cloud API Template",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [940, 320],
+      "continueOnFail": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_WHATSAPP_HEADER_AUTH_ID",
+          "name": "WhatsApp Cloud API Bearer Token"
+        }
+      },
+      "notes": "Header Auth credential: Name = Authorization, Value = Bearer YOUR_PERMANENT_META_TOKEN"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "check-wamid",
+              "leftValue": "={{ $json.messages?.[0]?.id || '' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-check-success",
+      "name": "Message Sent?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [1180, 320]
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Members",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "matchingColumns": [
+            "Member ID"
+          ],
+          "value": {
+            "Member ID": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.memberId }}",
+            "Last Reminder Sent": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.sentDateIso }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-update-member",
+      "name": "Update Last Reminder Sent",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1440, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reminder_Logs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Log Timestamp": "={{ new Date().toISOString().replace('T', ' ').slice(0, 19) }}",
+            "Member ID": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.memberId }}",
+            "Member Name": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.fullName }}",
+            "WhatsApp Number": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.whatsappNumber }}",
+            "Plan": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.plan }}",
+            "Expiry Date": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.expiryDate }}",
+            "Status": "SENT",
+            "Message ID / Error": "={{ $('Send WhatsApp Cloud API Template').item.json.messages?.[0]?.id || 'OK' }}",
+            "Channel": "WhatsApp Cloud API"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-log-sent",
+      "name": "Log SENT Reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1680, 200],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Reminder_Logs",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Log Timestamp": "={{ new Date().toISOString().replace('T', ' ').slice(0, 19) }}",
+            "Member ID": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.memberId }}",
+            "Member Name": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.fullName }}",
+            "WhatsApp Number": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.whatsappNumber }}",
+            "Plan": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.plan }}",
+            "Expiry Date": "={{ $('Filter Opted-In & Expiring in 3 Days').item.json.expiryDate }}",
+            "Status": "FAILED",
+            "Message ID / Error": "={{ $json.error?.message || JSON.stringify($json) }}",
+            "Channel": "WhatsApp Cloud API"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-log-failed",
+      "name": "Log FAILED Reminder",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [1440, 440],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Daily 9 AM IST Trigger": {
+      "main": [
+        [
+          {
+            "node": "Read Members Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Members Sheet": {
+      "main": [
+        [
+          {
+            "node": "Filter Opted-In & Expiring in 3 Days",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Opted-In & Expiring in 3 Days": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Cloud API Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send WhatsApp Cloud API Template": {
+      "main": [
+        [
+          {
+            "node": "Message Sent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message Sent?": {
+      "main": [
+        [
+          {
+            "node": "Update Last Reminder Sent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log FAILED Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Last Reminder Sent": {
+      "main": [
+        [
+          {
+            "node": "Log SENT Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Asia/Kolkata"
+  },
+  "pinData": {},
+  "tags": [
+    {
+      "name": "gym-automation"
+    }
+  ]
+}
